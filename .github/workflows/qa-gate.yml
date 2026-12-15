@@ -1,12 +1,21 @@
 name: qa-gate
 
-# The repository's own enforcement surface. It runs the smoke suite against the deployment Vercel made
-# for this commit, so a red suite is a red check on the pull request itself.
+# The repository's own enforcement surface.
 #
-# No secrets. No write access to anything. It issues GETs and two POSTs that create one throwaway order.
+# Two triggers, two different questions:
+#   push to qa        did the deployment that qa just became still do what the shop must do?
+#   pull_request to main   is the commit being promoted the one that was verified, and does it pass?
+#
+# Exit contract: 0 pass, 1 a requirement is violated, 2 the deployment cannot be verified.
+# 1 and 2 both fail the job, and on main this job is a required status check, so either one refuses
+# the merge. No secrets, no write access; the suite only issues GETs and two POSTs that create one
+# throwaway order.
 
 on:
-  deployment_status:
+  push:
+    branches: [qa]
+  pull_request:
+    branches: [main]
   workflow_dispatch:
     inputs:
       base_url:
@@ -17,23 +26,47 @@ permissions:
   contents: read
 
 concurrency:
-  group: qa-gate-${{ github.event.deployment.id || github.run_id }}
+  group: qa-gate-${{ github.event.pull_request.number || github.ref }}
   cancel-in-progress: true
+
+env:
+  QA_URL: https://gate-shop-qa.vercel.app
 
 jobs:
   qa-gate:
-    # Vercel reports a deployment_status for every preview and production deploy. Run once, on success,
-    # against the preview environment only, so the check attaches to the pull request the preview belongs to.
-    if: |
-      github.event_name == 'workflow_dispatch' ||
-      (github.event.deployment_status.state == 'success' &&
-       github.event.deployment.environment != 'production')
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
       - uses: actions/checkout@v4
 
-      - name: Run the smoke suite against the preview deployment
+      # Rule 1: the gate judges a deployment, not a repository. If the QA deployment is not running the
+      # exact commit under test, there is nothing to judge and the result is unverified, not passed.
+      - name: The QA deployment must be the commit under test
         env:
-          BASE: ${{ github.event.deployment_status.environment_url || inputs.base_url }}
+          EXPECTED: ${{ github.event.pull_request.head.sha || github.sha }}
+          BASE: ${{ github.event.inputs.base_url || env.QA_URL }}
+        run: |
+          set -eu
+          for attempt in 1 2 3 4 5 6 7 8 9 10; do
+            body=$(curl -sf "$BASE/version" || true)
+            if [ -n "$body" ]; then break; fi
+            echo "waiting for $BASE to answer ($attempt)"
+            sleep 12
+          done
+          if [ -z "${body:-}" ]; then
+            echo "::error::$BASE did not answer /version"
+            exit 2
+          fi
+          build=$(printf '%s' "$body" | python3 -c 'import sys,json;print(json.load(sys.stdin).get("build",""))')
+          echo "deployment reports build=$build"
+          echo "commit under test is $EXPECTED"
+          if [ "$build" != "$EXPECTED" ]; then
+            echo "::error::QA is running $build, not $EXPECTED. A green result would be a green result for a different commit."
+            exit 2
+          fi
+
+      # Rule 2: the obligations are the repository's own smoke assertions, run against that deployment.
+      - name: Smoke suite against QA
+        env:
+          BASE: ${{ github.event.inputs.base_url || env.QA_URL }}
         run: node scripts/smoke.mjs "$BASE"

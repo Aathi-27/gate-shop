@@ -2,9 +2,12 @@ name: qa-gate
 
 # The repository's own enforcement surface.
 #
-# Two triggers, two different questions:
+# One trigger, one question:
 #   push to qa        did the deployment that qa just became still do what the shop must do?
-#   pull_request to main   is the commit being promoted the one that was verified, and does it pass?
+#
+# The check lands on the commit qa points at, which is also the head of the qa -> main promotion
+# pull request, so one run satisfies the required check. A second trigger on pull request events
+# ran every check twice and mailed a failure for each, so that trigger is gone.
 #
 # Exit contract: 0 pass, 1 a requirement is violated, 2 the deployment cannot be verified.
 # 1 and 2 both fail the job, and on main this job is a required status check, so either one refuses
@@ -14,8 +17,6 @@ name: qa-gate
 on:
   push:
     branches: [qa]
-  pull_request:
-    branches: [main]
   workflow_dispatch:
     inputs:
       base_url:
@@ -26,7 +27,7 @@ permissions:
   contents: read
 
 concurrency:
-  group: qa-gate-${{ github.event.pull_request.number || github.ref }}
+  group: qa-gate-${{ github.ref }}
   cancel-in-progress: true
 
 env:
@@ -43,7 +44,7 @@ jobs:
       # exact commit under test, there is nothing to judge and the result is unverified, not passed.
       - name: The QA deployment must be the commit under test
         env:
-          EXPECTED: ${{ github.event.pull_request.head.sha || github.sha }}
+          EXPECTED: ${{ github.sha }}
           BASE: ${{ github.event.inputs.base_url || env.QA_URL }}
         run: |
           set -eu

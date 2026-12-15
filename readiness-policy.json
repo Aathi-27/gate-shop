@@ -1,6 +1,6 @@
 {
   "policy_id": "gate-shop-qa",
-  "version": 2,
+  "version": 3,
   "draft": false,
   "applies_to": {
     "application": "gate-shop",
@@ -33,9 +33,8 @@
       "context": "reply to the message listing the five remaining steps; instruction to finish them without further approval"
     },
     "approved_at": "2026-12-15T12:43:00+05:30",
-    "approval_scope": "the smoke suite and the workflow that runs it, at the digests recorded here, are binding for the qa deployment of gate-shop; the check qa-gate is the required check on the default branch"
+    "approval_scope": "authorisation to build and install the gate, not a review of the individual obligations: the approver authorised the work in general terms and did not review the smoke assertions or the workflow one by one; what is bound here is the smoke suite and the workflow that runs it, at the digests recorded, for the qa deployment of gate-shop"
   },
-  "signature": "1b4fdfdd32fb8fdb9ccddb62a25b6f96be5da4daf983d11c70ddd6ed90e3ef7b",
   "artifacts": [
     {
       "path": "scripts/smoke.mjs",
@@ -44,12 +43,15 @@
     },
     {
       "path": ".github/workflows/qa-gate.yml",
-      "digest": "152028060622dd167863bda70c240a0df405c76d35db6ac10cc7861df9ac4ee7",
+      "digest": "d30558aacf028be49d83457e5af61bee569538ee68ecd2dc1f788017ac6e2400",
       "role": "the enforcement path that runs them"
     }
   ],
   "required_check": {
     "name": "qa-gate",
     "where": "ruleset qa-gate on the default branch"
-  }
+  },
+  "approval_note": "The approval is authorisation to build and install, not a review of each obligation. A reviewer may accept this bundle as 'the owner asked for the gate and it binds the repository's own artifacts' and must not read it as 'the owner checked every rule'.",
+  "known_limitation": "Self-judging: the obligations, the workflow that runs them and this policy all live in the repository the candidate can edit. Binding digests raises the cost of tampering but a candidate that edits the smoke suite, the workflow and this policy together can still produce a green result. Accepted for the demonstration. The framework fix is to keep the required workflow and the verifier outside the candidate's control (framework repository, pinned by digest) and to keep only the signed policy inside the application.",
+  "signature": "45750478fcf77cd3c16544c279734e169654dcd1e3fe3bbf36193ed25ed2d2d2"
 }

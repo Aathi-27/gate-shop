@@ -1,0 +1,42 @@
+name: qa-gate
+
+# The repository's own enforcement surface. It runs the smoke suite against the deployment Vercel made for
+# this commit, so a red suite is a red check on the pull request itself.
+#
+# No secrets. No write access to anything. It issues GETs and two POSTs that create one throwaway order.
+
+on:
+  deployment_status:
+  workflow_dispatch:
+    inputs:
+      base_url:
+        description: Deployment to check
+        required: true
+
+permissions:
+  contents: read
+
+concurrency:
+  group: qa-gate-${{ github.event.deployment.id || github.run_id }}
+  cancel-in-progress: true
+
+jobs:
+  qa-gate:
+    # Vercel reports a deployment_status for every preview and production deploy. Run once, on success,
+    # against the preview environment only, so the check attaches to the pull request the preview belongs to.
+    if: |
+      github.event_name == 'workflow_dispatch' ||
+      (github.event.deployment_status.state == 'success' &&
+       github.event.deployment.environment != 'production')
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Run the smoke suite against the preview deployment
+        env:
+          BASE: ${{ github.event.deployment_status.environment_url || inputs.base_url }}
+        run: |
+          set -eu
+          echo "checking $BASE"
+          node scripts/smoke.mjs "$BASE"

@@ -1,0 +1,24 @@
+{
+  "app": "gate-shop",
+  "environment": "qa",
+  "deployment": {
+    "base_url": "https://gate-shop-qa.vercel.app",
+    "identity": {
+      "path": "/version",
+      "field": "build"
+    }
+  },
+  "obligations": {
+    "command": [
+      "node",
+      "scripts/smoke.mjs",
+      "{base}"
+    ],
+    "source": "scripts/smoke.mjs",
+    "cwd": "."
+  },
+  "policy": {
+    "bundle": "readiness-policy.json"
+  },
+  "required_check": "qa-gate"
+}

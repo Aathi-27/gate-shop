@@ -1,0 +1,57 @@
+{
+  "policy_id": "gate-shop-qa",
+  "version": 4,
+  "draft": false,
+  "applies_to": {
+    "application": "gate-shop",
+    "environment": "qa"
+  },
+  "obligations_source": {
+    "kind": "command",
+    "command": [
+      "node",
+      "scripts/smoke.mjs",
+      "{base}"
+    ],
+    "source": "scripts/smoke.mjs",
+    "digest": "44f60601ac910bee82437aa04214889a1d641f8dab938fbeb2e30f48eac8b380",
+    "note": "the obligations are the repository's own smoke assertions; the digest is of the file that holds them"
+  },
+  "approver": {
+    "name": "Aathithya Arasu S",
+    "role": "Owner of gate-shop (Aathi-27/gate-shop)",
+    "authority": {
+      "channel": "iMessage",
+      "message_id": "phonemsg-01M9W8PS30HZPKMSZ6NKC17SYX",
+      "text": "Jus do wht ever needed",
+      "granted_at": "2026-12-15T12:42:10+05:30",
+      "followed_by": {
+        "message_id": "phonemsg-01M9W8PX767W3T3337M44QXETY",
+        "text": "Complete it fast",
+        "sent_at": "2026-12-15T12:42:14+05:30"
+      },
+      "context": "reply to the message listing the five remaining steps; instruction to finish them without further approval"
+    },
+    "approved_at": "2026-12-15T12:43:00+05:30",
+    "approval_scope": "authorisation to build and install the gate, not a review of the individual obligations: the approver authorised the work in general terms and did not review the smoke assertions or the workflow one by one; what is bound here is the smoke suite and the workflow that runs it, at the digests recorded, for the qa deployment of gate-shop"
+  },
+  "artifacts": [
+    {
+      "path": "scripts/smoke.mjs",
+      "digest": "44f60601ac910bee82437aa04214889a1d641f8dab938fbeb2e30f48eac8b380",
+      "role": "the obligations themselves"
+    },
+    {
+      "path": ".github/workflows/qa-gate.yml",
+      "digest": "21372a6100bff609aaa1abeb455295b36ccdc97246b6d48ec3e59a46fe35e432",
+      "role": "the enforcement path that runs them"
+    }
+  ],
+  "required_check": {
+    "name": "qa-gate",
+    "where": "ruleset qa-gate on the default branch"
+  },
+  "approval_note": "The approval is authorisation to build and install, not a review of each obligation. A reviewer may accept this bundle as 'the owner asked for the gate and it binds the repository's own artifacts' and must not read it as 'the owner checked every rule'.",
+  "known_limitation": "Self-judging: the obligations, the workflow that runs them and this policy all live in the repository the candidate can edit. Binding digests raises the cost of tampering but a candidate that edits the smoke suite, the workflow and this policy together can still produce a green result. Accepted for the demonstration. The framework fix is to keep the required workflow and the verifier outside the candidate's control (framework repository, pinned by digest) and to keep only the signed policy inside the application.",
+  "signature": "f9278f0cd0d59680abc5593ea92ca2a17eca92f38220d3e7559279c7a159c4ef"
+}

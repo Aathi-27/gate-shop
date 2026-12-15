@@ -2,9 +2,12 @@ name: qa-gate
 
 # The repository's own enforcement surface.
 #
-# Two triggers, two different questions:
+# One trigger, one question:
 #   push to qa        did the deployment that qa just became still do what the shop must do?
-#   pull_request to main   is the commit being promoted the one that was verified, and does it pass?
+#
+# The check lands on the commit qa points at, which is also the head of the qa -> main promotion
+# pull request, so one run satisfies the required check. A second trigger on pull request events
+# ran every check twice and mailed a failure for each, so that trigger is gone.
 #
 # Exit contract: 0 pass, 1 a requirement is violated, 2 the deployment cannot be verified.
 # 1 and 2 both fail the job, and on main this job is a required status check, so either one refuses
@@ -14,8 +17,6 @@ name: qa-gate
 on:
   push:
     branches: [qa]
-  pull_request:
-    branches: [main]
   workflow_dispatch:
     inputs:
       base_url:
@@ -26,7 +27,7 @@ permissions:
   contents: read
 
 concurrency:
-  group: qa-gate-${{ github.event.pull_request.number || github.ref }}
+  group: qa-gate-${{ github.ref }}
   cancel-in-progress: true
 
 env:
@@ -35,7 +36,7 @@ env:
 jobs:
   qa-gate:
     runs-on: ubuntu-latest
-    timeout-minutes: 10
+    timeout-minutes: 15
     steps:
       - uses: actions/checkout@v4
 
@@ -43,25 +44,30 @@ jobs:
       # exact commit under test, there is nothing to judge and the result is unverified, not passed.
       - name: The QA deployment must be the commit under test
         env:
-          EXPECTED: ${{ github.event.pull_request.head.sha || github.sha }}
+          EXPECTED: ${{ github.sha }}
           BASE: ${{ github.event.inputs.base_url || env.QA_URL }}
         run: |
           set -eu
-          for attempt in 1 2 3 4 5 6 7 8 9 10; do
-            body=$(curl -sf "$BASE/version" || true)
-            if [ -n "$body" ]; then break; fi
-            echo "waiting for $BASE to answer ($attempt)"
-            sleep 12
-          done
-          if [ -z "${body:-}" ]; then
-            echo "::error::$BASE did not answer /version"
-            exit 2
-          fi
-          build=$(printf '%s' "$body" | python3 -c 'import sys,json;print(json.load(sys.stdin).get("build",""))')
-          echo "deployment reports build=$build"
+          # The host deploys asynchronously: a push can arrive here before the host has finished
+          # building that commit. Waiting is not the same as trusting: the check still passes only
+          # when the deployment reports exactly the commit under test, and still refuses if it never does.
           echo "commit under test is $EXPECTED"
+          build=""
+          for attempt in $(seq 1 40); do
+            body=$(curl -sf "$BASE/version" || true)
+            build=""
+            if [ -n "$body" ]; then
+              build=$(printf '%s' "$body" | python3 -c 'import sys,json;print(json.load(sys.stdin).get("build",""))')
+            fi
+            if [ "$build" = "$EXPECTED" ]; then
+              echo "deployment reports build=$build on attempt $attempt"
+              break
+            fi
+            echo "attempt $attempt: deployment reports '${build:-no answer}', waiting for $EXPECTED"
+            sleep 15
+          done
           if [ "$build" != "$EXPECTED" ]; then
-            echo "::error::QA is running $build, not $EXPECTED. A green result would be a green result for a different commit."
+            echo "::error::QA never reported $EXPECTED (last: '${build:-no answer}'). A green result would be a green result for a different commit."
             exit 2
           fi
 

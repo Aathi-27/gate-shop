@@ -36,7 +36,7 @@ env:
 jobs:
   qa-gate:
     runs-on: ubuntu-latest
-    timeout-minutes: 10
+    timeout-minutes: 15
     steps:
       - uses: actions/checkout@v4
 
@@ -48,21 +48,26 @@ jobs:
           BASE: ${{ github.event.inputs.base_url || env.QA_URL }}
         run: |
           set -eu
-          for attempt in 1 2 3 4 5 6 7 8 9 10; do
-            body=$(curl -sf "$BASE/version" || true)
-            if [ -n "$body" ]; then break; fi
-            echo "waiting for $BASE to answer ($attempt)"
-            sleep 12
-          done
-          if [ -z "${body:-}" ]; then
-            echo "::error::$BASE did not answer /version"
-            exit 2
-          fi
-          build=$(printf '%s' "$body" | python3 -c 'import sys,json;print(json.load(sys.stdin).get("build",""))')
-          echo "deployment reports build=$build"
+          # The host deploys asynchronously: a push can arrive here before the host has finished
+          # building that commit. Waiting is not the same as trusting: the check still passes only
+          # when the deployment reports exactly the commit under test, and still refuses if it never does.
           echo "commit under test is $EXPECTED"
+          build=""
+          for attempt in $(seq 1 40); do
+            body=$(curl -sf "$BASE/version" || true)
+            build=""
+            if [ -n "$body" ]; then
+              build=$(printf '%s' "$body" | python3 -c 'import sys,json;print(json.load(sys.stdin).get("build",""))')
+            fi
+            if [ "$build" = "$EXPECTED" ]; then
+              echo "deployment reports build=$build on attempt $attempt"
+              break
+            fi
+            echo "attempt $attempt: deployment reports '${build:-no answer}', waiting for $EXPECTED"
+            sleep 15
+          done
           if [ "$build" != "$EXPECTED" ]; then
-            echo "::error::QA is running $build, not $EXPECTED. A green result would be a green result for a different commit."
+            echo "::error::QA never reported $EXPECTED (last: '${build:-no answer}'). A green result would be a green result for a different commit."
             exit 2
           fi
 

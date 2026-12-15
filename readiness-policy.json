@@ -1,0 +1,55 @@
+{
+  "policy_id": "gate-shop-qa",
+  "version": 2,
+  "draft": false,
+  "applies_to": {
+    "application": "gate-shop",
+    "environment": "qa"
+  },
+  "obligations_source": {
+    "kind": "command",
+    "command": [
+      "node",
+      "scripts/smoke.mjs",
+      "{base}"
+    ],
+    "source": "scripts/smoke.mjs",
+    "digest": "44f60601ac910bee82437aa04214889a1d641f8dab938fbeb2e30f48eac8b380",
+    "note": "the obligations are the repository's own smoke assertions; the digest is of the file that holds them"
+  },
+  "approver": {
+    "name": "Aathithya Arasu S",
+    "role": "Owner of gate-shop (Aathi-27/gate-shop)",
+    "authority": {
+      "channel": "iMessage",
+      "message_id": "phonemsg-01M9W8PS30HZPKMSZ6NKC17SYX",
+      "text": "Jus do wht ever needed",
+      "granted_at": "2026-12-15T12:42:10+05:30",
+      "followed_by": {
+        "message_id": "phonemsg-01M9W8PX767W3T3337M44QXETY",
+        "text": "Complete it fast",
+        "sent_at": "2026-12-15T12:42:14+05:30"
+      },
+      "context": "reply to the message listing the five remaining steps; instruction to finish them without further approval"
+    },
+    "approved_at": "2026-12-15T12:43:00+05:30",
+    "approval_scope": "the smoke suite and the workflow that runs it, at the digests recorded here, are binding for the qa deployment of gate-shop; the check qa-gate is the required check on the default branch"
+  },
+  "signature": "1b4fdfdd32fb8fdb9ccddb62a25b6f96be5da4daf983d11c70ddd6ed90e3ef7b",
+  "artifacts": [
+    {
+      "path": "scripts/smoke.mjs",
+      "digest": "44f60601ac910bee82437aa04214889a1d641f8dab938fbeb2e30f48eac8b380",
+      "role": "the obligations themselves"
+    },
+    {
+      "path": ".github/workflows/qa-gate.yml",
+      "digest": "152028060622dd167863bda70c240a0df405c76d35db6ac10cc7861df9ac4ee7",
+      "role": "the enforcement path that runs them"
+    }
+  ],
+  "required_check": {
+    "name": "qa-gate",
+    "where": "ruleset qa-gate on the default branch"
+  }
+}

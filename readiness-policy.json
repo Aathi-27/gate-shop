@@ -1,6 +1,6 @@
 {
   "policy_id": "gate-shop-qa",
-  "version": 3,
+  "version": 4,
   "draft": false,
   "applies_to": {
     "application": "gate-shop",
@@ -43,7 +43,7 @@
     },
     {
       "path": ".github/workflows/qa-gate.yml",
-      "digest": "d30558aacf028be49d83457e5af61bee569538ee68ecd2dc1f788017ac6e2400",
+      "digest": "21372a6100bff609aaa1abeb455295b36ccdc97246b6d48ec3e59a46fe35e432",
       "role": "the enforcement path that runs them"
     }
   ],
@@ -53,5 +53,5 @@
   },
   "approval_note": "The approval is authorisation to build and install, not a review of each obligation. A reviewer may accept this bundle as 'the owner asked for the gate and it binds the repository's own artifacts' and must not read it as 'the owner checked every rule'.",
   "known_limitation": "Self-judging: the obligations, the workflow that runs them and this policy all live in the repository the candidate can edit. Binding digests raises the cost of tampering but a candidate that edits the smoke suite, the workflow and this policy together can still produce a green result. Accepted for the demonstration. The framework fix is to keep the required workflow and the verifier outside the candidate's control (framework repository, pinned by digest) and to keep only the signed policy inside the application.",
-  "signature": "45750478fcf77cd3c16544c279734e169654dcd1e3fe3bbf36193ed25ed2d2d2"
+  "signature": "f9278f0cd0d59680abc5593ea92ca2a17eca92f38220d3e7559279c7a159c4ef"
 }
